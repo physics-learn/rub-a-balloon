@@ -19,12 +19,12 @@ button:focus-visible{outline:3px solid #1f5bff;outline-offset:3px}
 <nav><button id="again">Start again</button></nav>
 </main><script>
 {
-const K="#1d2433",P="#f2522e",N="#1f5bff",NS="http://www.w3.org/2000/svg",svg=document.getElementById("s");
+const K="#1d2433",P="#e5322d",N="#1f5bff",NS="http://www.w3.org/2000/svg",svg=document.getElementById("s");
 const MAX=4,STEP=170,RS=10; // most electrons that move, rubbing distance for each one, sign size
 const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.append(e);return e};
 const sign=(p,x,y,s,r=RS)=>{const g=el("g",{transform:`translate(${x},${y})`},p);
-// a positive ion is an atom without one electron: a pale circle with its nucleus (+). Its other electrons are not drawn. Electrons are far smaller than ions.
-if(s=="+"){r*=1.25;const n=r*.56,a=n*.6;el("circle",{r:r*.95,fill:"#fff1ec",stroke:P,"stroke-width":r*.09},g);el("circle",{r:n,fill:P},g);el("path",{d:`M${-a},0H${a}M0,${-a}V${a}`,stroke:"#fff","stroke-width":n*.32,"stroke-linecap":"round"},g);return g}
+// a big red circle with + is a positive charge (more protons than electrons). A small blue circle with - is an electron.
+if(s=="+"){r*=1.12;const a=r*.55;el("circle",{r,fill:P},g);el("path",{d:`M${-a},0H${a}M0,${-a}V${a}`,stroke:"#fff","stroke-width":r*.27,"stroke-linecap":"round"},g);return g}
 r*=.66;el("circle",{r,fill:s=="+"?P:N},g);const h=r*.52;el("path",{d:`M${-h},0H${h}`+(s=="+"?`M0,${-h}V${h}`:""),stroke:"#fff","stroke-width":r*.27,"stroke-linecap":"round"},g);return g};
 // the sweater hangs high on the left; the balloon starts on the floor, far from it. Wide screens use a wide view.
 const SX=138,SY=172;let W,H,FLOOR,mark;
