@@ -28,7 +28,14 @@ const SX=138,SY=172;let W,H,FLOOR,mark;
 function size(){const r=svg.getBoundingClientRect(),wide=r.width>r.height*1.15;W=wide?920:400;H=wide?510:700;FLOOR=H-104;mark=wide;svg.setAttribute("viewBox",`0 0 ${W} ${H}`)}
 // neutral at the start: the sweater has 6 + and 6 −, the balloon has 4 + and 4 −. The + never move.
 const SW=[[-46,-50],[26,-50],[-46,-3],[26,-3],[-46,44],[26,44]].map(([x,y])=>[SX+x,SY+y]),BA=[[-37,-30],[15,-30],[-37,-1],[15,-1]],PAIR=21,EXTRA=[[-12,-55],[12,-55],[-12,26],[12,26]];
-let n,took,b,drag,rub,fly,last=0;
+let n,took,b,drag,rub,fly,last=0,ac,vol,tone,speed=0;
+// rubbing sound: soft noise that plays only while the balloon moves on the sweater, louder when faster
+function sound(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const L=ac.sampleRate*2,buf=ac.createBuffer(1,L,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<L;i++)d[i]=Math.random()*2-1;
+const src=ac.createBufferSource(),body=ac.createBiquadFilter(),low=ac.createGain(),high=ac.createGain();src.buffer=buf;src.loop=true;body.type="bandpass";body.frequency.value=1500;body.Q.value=.7;low.gain.value=.6;
+tone=ac.createBiquadFilter();tone.type="bandpass";tone.Q.value=14;high.gain.value=1.1;vol=ac.createGain();vol.gain.value=0;
+src.connect(body);body.connect(low);low.connect(vol);src.connect(tone);tone.connect(high);high.connect(vol);vol.connect(ac.destination);src.start()}
+if(ac.state!="running")ac.resume().catch(()=>{})}catch(e){}}
+function hear(){if(!ac)return;const v=Math.min(1,speed/16);vol.gain.setTargetAtTime(v*1.5,ac.currentTime,.03);tone.frequency.setTargetAtTime(650+650*v,ac.currentTime,.04);speed*=.8;if(speed<.3)speed=0}
 const bg=el("g",{},svg),top=el("g",{},svg),air=el("g",{},svg);
 function balloon(p,q,str){const g=el("g",{class:"grab"},p);
 if(str)el("path",{d:"M0,78C5,84 -7,90 -1,96",fill:"none",stroke:K,"stroke-width":2},g);
@@ -54,7 +61,7 @@ function one(){fly=[];b={x:n?SX+90:W-68,y:n?SY:FLOOR-96,vx:0,vy:0};top.replaceCh
 const on=()=>Math.abs(b.x-SX)<96&&b.y>SY-110&&b.y<SY+106;
 // the electron leaves the place on the sweater that is being rubbed
 function jump(){let best=-1,D=1e9;SW.forEach(([x,y],i)=>{const d=Math.hypot(x-b.x,y-b.y);if(!took.includes(i)&&d<D){D=d;best=i}});took.push(best);const [x,y]=SW[best],i=n++;fly.push({g:sign(air,x+PAIR,y,"-"),i,x:x+PAIR,y,t:0});drawOne()}
-function tick(t){const dt=Math.min(.03,(t-last)/1000||.016);last=t;
+function tick(t){const dt=Math.min(.03,(t-last)/1000||.016);last=t;hear();
 if(!drag){const dx=SX-b.x,dy=SY-b.y,d=Math.hypot(dx,dy)||1;
 if(!n){if(b.y<FLOOR-96){b.vy=Math.min(260,b.vy+420*dt);b.y=Math.min(FLOOR-96,b.y+b.vy*dt);place()}else b.vy=0} // neutral: it only falls
 else if(d>92){const a=(150+110*n)*(1+(170/d)**2);b.vx=(b.vx+a*dx/d*dt)*.99;b.vy=(b.vy+a*dy/d*dt)*.99;b.x+=b.vx*dt;b.y+=b.vy*dt;if(d<100)b.vx=b.vy=0;place()}} // charged: pulled to the sweater, faster when nearer or with more charge
@@ -62,9 +69,9 @@ for(const f of [...fly]){f.t+=dt/.6;const u=Math.min(1,f.t),e=u*u*(3-2*u),[sx,sy
 if(u>=1){f.g.remove();fly.splice(fly.indexOf(f),1);sign(b.o.c,sx,sy,"-");drawOne()}}
 requestAnimationFrame(tick)}
 const pt=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [p.x,p.y]};
-svg.addEventListener("pointerdown",e=>{if(!e.target.closest(".grab"))return;e.preventDefault();svg.setPointerCapture(e.pointerId);const [x,y]=pt(e);drag={dx:b.x-x,dy:b.y-y};b.vx=b.vy=0});
-svg.addEventListener("pointermove",e=>{if(!drag)return;const [x,y]=pt(e),nx=Math.max(62,Math.min(W-62,x+drag.dx)),ny=Math.max(72,Math.min(FLOOR-96,y+drag.dy)),d=Math.hypot(nx-b.x,ny-b.y);b.x=nx;b.y=ny;place();if(on()&&n<MAX){rub+=d;if(rub>=STEP){rub=0;jump()}}});
-for(const ev of ["pointerup","pointercancel"])svg.addEventListener(ev,()=>drag=null);
+svg.addEventListener("pointerdown",e=>{if(!e.target.closest(".grab"))return;e.preventDefault();sound();svg.setPointerCapture(e.pointerId);const [x,y]=pt(e);drag={dx:b.x-x,dy:b.y-y};b.vx=b.vy=0});
+svg.addEventListener("pointermove",e=>{if(!drag)return;const [x,y]=pt(e),nx=Math.max(62,Math.min(W-62,x+drag.dx)),ny=Math.max(72,Math.min(FLOOR-96,y+drag.dy)),d=Math.hypot(nx-b.x,ny-b.y);b.x=nx;b.y=ny;place();if(on())speed=Math.max(speed,d);if(on()&&n<MAX){rub+=d;if(rub>=STEP){rub=0;jump()}}});
+for(const ev of ["pointerup","pointercancel"])svg.addEventListener(ev,()=>{drag=null;sound()});
 addEventListener("resize",()=>{const m=mark;size();if(m!==mark){drag=null;one()}});
 document.getElementById("again").onclick=()=>{n=0;took=[];rub=0;drag=null;one()};
 size();n=0;took=[];rub=0;one();requestAnimationFrame(tick);
