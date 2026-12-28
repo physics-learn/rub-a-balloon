@@ -22,7 +22,10 @@ button:focus-visible{outline:3px solid #1f5bff;outline-offset:3px}
 const K="#1d2433",P="#f2522e",N="#1f5bff",NS="http://www.w3.org/2000/svg",svg=document.getElementById("s");
 const MAX=4,STEP=170,RS=10; // most electrons that move, rubbing distance for each one, sign size
 const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.append(e);return e};
-const sign=(p,x,y,s,r=RS)=>{const g=el("g",{transform:`translate(${x},${y})`},p);el("circle",{r,fill:s=="+"?P:N},g);const h=r*.52;el("path",{d:`M${-h},0H${h}`+(s=="+"?`M0,${-h}V${h}`:""),stroke:"#fff","stroke-width":r*.27,"stroke-linecap":"round"},g);return g};
+const sign=(p,x,y,s,r=RS)=>{const g=el("g",{transform:`translate(${x},${y})`},p);
+// a positive ion shows what is inside it: the nucleus and the electrons that stay. Electrons are far smaller than ions.
+if(s=="+"){r*=1.25;const n=r*.56,a=n*.6;el("circle",{r:r*.95,fill:"#fff1ec",stroke:P,"stroke-width":r*.09},g);for(const t of [-.6,2.54])el("circle",{cx:r*.79*Math.cos(t),cy:r*.79*Math.sin(t),r:r*.135,fill:N},g);el("circle",{r:n,fill:P},g);el("path",{d:`M${-a},0H${a}M0,${-a}V${a}`,stroke:"#fff","stroke-width":n*.32,"stroke-linecap":"round"},g);return g}
+r*=.66;el("circle",{r,fill:s=="+"?P:N},g);const h=r*.52;el("path",{d:`M${-h},0H${h}`+(s=="+"?`M0,${-h}V${h}`:""),stroke:"#fff","stroke-width":r*.27,"stroke-linecap":"round"},g);return g};
 // the sweater hangs high on the left; the balloon starts on the floor, far from it. Wide screens use a wide view.
 const SX=138,SY=172;let W,H,FLOOR,mark;
 function size(){const r=svg.getBoundingClientRect(),wide=r.width>r.height*1.15;W=wide?920:400;H=wide?510:700;FLOOR=H-104;mark=wide;svg.setAttribute("viewBox",`0 0 ${W} ${H}`)}
