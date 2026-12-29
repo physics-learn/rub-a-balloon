@@ -7,30 +7,38 @@
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#fff;color:#1d2433;font-family:"Source Sans 3","Segoe UI",Roboto,Helvetica,Arial,sans-serif;overscroll-behavior:none}
 main{height:100dvh;max-width:1200px;margin:0 auto;display:flex;flex-direction:column;padding:10px 14px 14px}
-svg{flex:1;min-height:0;width:100%;touch-action:none;user-select:none;-webkit-user-select:none}
+main>svg{flex:1;min-height:0;width:100%;touch-action:none;user-select:none;-webkit-user-select:none}
 .grab{cursor:grab}.grab:active{cursor:grabbing}
 text{font-weight:700;font-size:19px;fill:#1d2433;text-anchor:middle}
 .net{font-size:22px}.num{font-size:21px;text-anchor:start}
+ul{list-style:none;margin:0 0 10px;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 22px;font-size:16px}li{display:flex;align-items:center;gap:7px}li svg{flex:none;width:24px;height:24px}
 nav{display:flex;justify-content:center}
 button{width:min(100%,360px);font-family:inherit;font-size:18px;font-weight:700;line-height:1.2;padding:14px 8px;border-radius:12px;border:2px solid #1d2433;background:#fff;color:#1d2433;cursor:pointer}
 button:focus-visible{outline:3px solid #1f5bff;outline-offset:3px}
 </style></head><body><main>
 <svg id="s" overflow="visible" role="application" aria-label="A sweater and a balloon. Drag the balloon on the sweater to rub it."></svg>
+<ul>
+<li><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10" fill="#e3e7eb" stroke="#4a5663" stroke-width="1.6"/></svg>neutral atom</li>
+<li><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10.5" fill="#e5322d"/><path d="M-5.5,0H5.5M0,-5.5V5.5" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>lost 1 electron</li>
+<li><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="10.5" fill="#1f4fe0"/><path d="M-5.5,0H5.5" stroke="#fff" stroke-width="2.9" stroke-linecap="round"/></svg>gained 1 electron</li>
+<li><svg viewBox="-12 -12 24 24" aria-hidden="true"><circle r="6.5" fill="#1fa9e1" stroke="#0b6f9c" stroke-width=".8"/><path d="M-3.5,0H3.5" stroke="#fff" stroke-width="1.9" stroke-linecap="round"/></svg>electron</li>
+</ul>
 <nav><button id="again">Start again</button></nav>
 </main><script>
 {
-const K="#1d2433",P="#e5322d",N="#1f5bff",NS="http://www.w3.org/2000/svg",svg=document.getElementById("s");
+const K="#1d2433",P="#e5322d",N="#1f4fe0",NS="http://www.w3.org/2000/svg",svg=document.getElementById("s");
 const MAX=4,STEP=170,RS=10; // most electrons that move, rubbing distance for each one, sign size
 const el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);p&&p.append(e);return e};
 const sign=(p,x,y,s,r=RS)=>{const g=el("g",{transform:`translate(${x},${y})`},p);
-// a big red circle with + is a positive charge (more protons than electrons). A small light blue circle with - is an electron.
-if(s=="+"){r*=1.12;const a=r*.55;el("circle",{r,fill:P},g);el("path",{d:`M${-a},0H${a}M0,${-a}V${a}`,stroke:"#fff","stroke-width":r*.27,"stroke-linecap":"round"},g);return g}
-r*=.68;el("circle",{r:r*.95,fill:"#1fa9e1",stroke:"#0b6f9c","stroke-width":r*.1},g);const h=r*.52;el("path",{d:`M${-h},0H${h}`+(s=="+"?`M0,${-h}V${h}`:""),stroke:"#fff","stroke-width":r*.27,"stroke-linecap":"round"},g);return g};
+// big circles are atoms: plain gray = neutral, red + = lost 1 electron, blue - = gained 1 electron. A small light blue circle with - is an electron.
+const e=s=="e";r*=e?.75:1.35;
+el("circle",{r:e?r*.95:r,fill:{a:"#e3e7eb","+":P,"-":"#1f4fe0",e:"#1fa9e1"}[s],stroke:{a:"#4a5663","+":P,"-":"#1f4fe0",e:"#0b6f9c"}[s],"stroke-width":s=="a"?1.6:r*.1},g);
+if(s!="a"){const h=r*.52;el("path",{d:`M${-h},0H${h}`+(s=="+"?`M0,${-h}V${h}`:""),stroke:"#fff","stroke-width":r*.27,"stroke-linecap":"round"},g)}return g};
 // the sweater hangs high on the left; the balloon starts on the floor, far from it. Wide screens use a wide view.
 const SX=138,SY=172;let W,H,FLOOR,mark;
 function size(){const r=svg.getBoundingClientRect(),wide=r.width>r.height*1.15;W=wide?920:400;H=wide?510:700;FLOOR=H-104;mark=wide;svg.setAttribute("viewBox",`0 0 ${W} ${H}`)}
-// neutral at the start: the sweater has 6 + and 6 −, the balloon has 4 + and 4 −. The + never move.
-const SW=[[-46,-50],[26,-50],[-46,-3],[26,-3],[-46,44],[26,44]].map(([x,y])=>[SX+x,SY+y]),BA=[[-37,-30],[15,-30],[-37,-1],[15,-1]],PAIR=21,EXTRA=[[-12,-55],[12,-55],[-12,26],[12,26]];
+// neutral at the start: the sweater shows 6 neutral atoms and the balloon shows 4. The atoms never move, only electrons do.
+const SW=[[-50,-50],[6,-50],[-50,-3],[6,-3],[-50,44],[6,44]].map(([x,y])=>[SX+x,SY+y]),BA=[[-21,-34],[21,-34],[-21,4],[21,4]];
 let n,took,b,drag,rub,fly,last=0,ac,vol,tone,speed=0;
 // rubbing sound: soft noise that plays only while the balloon moves on the sweater, louder when faster
 function sound(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();const L=ac.sampleRate*2,buf=ac.createBuffer(1,L,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<L;i++)d[i]=Math.random()*2-1;
@@ -42,34 +50,33 @@ function hear(){if(!ac)return;const v=Math.min(1,speed/16);vol.gain.setTargetAtT
 const bg=el("g",{},svg),top=el("g",{},svg),air=el("g",{},svg);
 function balloon(p,q,str){const g=el("g",{class:"grab"},p);
 if(str)el("path",{d:"M0,78C5,84 -7,90 -1,96",fill:"none",stroke:K,"stroke-width":2},g);
-el("path",{d:"M0,70C-34,52 -52,18 -52,-14A52,56 0 0 1 52,-14C52,18 34,52 0,70Z",transform:"translate(0,-4) scale(1.12)",fill:"#ffe08a","fill-opacity":.93,stroke:K,"stroke-width":2.3},g);
+el("path",{d:"M0,70C-34,52 -52,18 -52,-14A52,56 0 0 1 52,-14C52,18 34,52 0,70Z",transform:"translate(0,-4) scale(1.12)",fill:"#ffe08a",stroke:K,"stroke-width":2.3},g);
 if(str)el("path",{d:"M-6,84L0,74L6,84Z",fill:"#ffe08a",stroke:K,"stroke-width":2.2,"stroke-linejoin":"round"},g);
-for(const [x,y] of BA){sign(g,x,y,"+");sign(g,x+PAIR,y,"-")}
-const c=el("g",{},g);for(let i=0;i<q;i++)sign(c,...EXTRA[i],"-");return {g,c}}
-function tag(x,name,plus,minus){const v=plus-minus,c=v>0?P:v<0?N:K;
+const c=el("g",{},g),o={g,c};paint(o,q);return o}
+function paint(o,q){o.c.replaceChildren();BA.forEach(([x,y],i)=>sign(o.c,x,y,i<q?"-":"a"))}
+function tag(x,name,s,k){const c=!k?K:s=="+"?P:N;
 el("text",{x,y:H-72},bg).textContent=name;
-sign(bg,x-46,H-53,"+",10);el("text",{x:x-31,y:H-46,class:"num"},bg).textContent=plus;
-sign(bg,x+14,H-53,"-",10);el("text",{x:x+29,y:H-46,class:"num"},bg).textContent=minus;
-el("text",{x,y:H-14,class:"net",style:`fill:${c}`},bg).textContent="net charge "+(v>0?"+"+v:v<0?"−"+-v:"0")}
+sign(bg,x-14,H-49,s,9);el("text",{x:x+5,y:H-42,class:"num"},bg).textContent=k;
+el("text",{x,y:H-12,class:"net",style:`fill:${c}`},bg).textContent="net charge "+(k?(s=="+"?"+":"−")+k:"0")}
 const landed=()=>n-fly.length;
 function floor(){el("path",{d:`M14,${FLOOR}H${W-14}`,stroke:"#9aa1ae","stroke-width":2.5,"stroke-linecap":"round"},bg)}
 function drawOne(){bg.replaceChildren();floor();const T=`translate(${SX},${SY}) scale(1.3)`;
 el("path",{d:`M${SX-39},${SY-107}L${SX},${SY-134}L${SX+39},${SY-107}M${SX},${SY-134}V${SY-141}C${SX+16},${SY-146} ${SX+10},${SY-166} ${SX-4},${SY-160}`,fill:"none",stroke:K,"stroke-width":2.6,"stroke-linecap":"round","stroke-linejoin":"round"},bg);
 el("path",{d:"M-30,-84Q0,-66 30,-84L64,-70L98,60L70,70L58,14L58,88L-58,88L-58,14L-70,70L-98,60L-64,-70Z",transform:T,fill:"#f4f5f8",stroke:K,"stroke-width":1.8,"stroke-linejoin":"round"},bg);
 el("path",{d:"M-30,-84Q0,-50 30,-84M-58,78H58M-94,50L-67,59M94,50L67,59",transform:T,fill:"none",stroke:K,"stroke-width":1.2},bg);
-SW.forEach(([x,y],i)=>{sign(bg,x,y,"+");if(!took.includes(i))sign(bg,x+PAIR,y,"-")});
-tag(W*.26,"sweater",6,6-landed());tag(W*.74,"balloon",4,4+landed())}
+SW.forEach(([x,y],i)=>sign(bg,x,y,took.includes(i)?"+":"a"));
+tag(W*.26,"sweater","+",took.length);tag(W*.74,"balloon","-",landed())}
 const place=()=>b.o.g.setAttribute("transform",`translate(${b.x},${b.y})`);
 function one(){fly=[];b={x:n?SX+90:W-68,y:n?SY:FLOOR-96,vx:0,vy:0};top.replaceChildren();air.replaceChildren();b.o=balloon(top,n,1);drawOne();place()}
 const on=()=>Math.abs(b.x-SX)<96&&b.y>SY-110&&b.y<SY+106;
-// the electron leaves the place on the sweater that is being rubbed
-function jump(){let best=-1,D=1e9;SW.forEach(([x,y],i)=>{const d=Math.hypot(x-b.x,y-b.y);if(!took.includes(i)&&d<D){D=d;best=i}});took.push(best);const [x,y]=SW[best],i=n++;fly.push({g:sign(air,x+PAIR,y,"-"),i,x:x+PAIR,y,t:0});drawOne()}
+// the electron leaves the sweater atom nearest to the balloon; that atom turns into +
+function jump(){let best=-1,D=1e9;SW.forEach(([x,y],i)=>{const d=Math.hypot(x-b.x,y-b.y);if(!took.includes(i)&&d<D){D=d;best=i}});took.push(best);const [x,y]=SW[best],i=n++;fly.push({g:sign(air,x,y,"e"),i,x,y,t:0});drawOne()}
 function tick(t){const dt=Math.min(.03,(t-last)/1000||.016);last=t;hear();
 if(!drag){const dx=SX-b.x,dy=SY-b.y,d=Math.hypot(dx,dy)||1;
 if(!n){if(b.y<FLOOR-96){b.vy=Math.min(260,b.vy+420*dt);b.y=Math.min(FLOOR-96,b.y+b.vy*dt);place()}else b.vy=0} // neutral: it only falls
 else if(d>92){const a=(150+110*n)*(1+(170/d)**2);b.vx=(b.vx+a*dx/d*dt)*.99;b.vy=(b.vy+a*dy/d*dt)*.99;b.x+=b.vx*dt;b.y+=b.vy*dt;if(d<100)b.vx=b.vy=0;place()}} // charged: pulled to the sweater, faster when nearer or with more charge
-for(const f of [...fly]){f.t+=dt/.6;const u=Math.min(1,f.t),e=u*u*(3-2*u),[sx,sy]=EXTRA[f.i],x=f.x+(b.x+sx-f.x)*e,y=f.y+(b.y+sy-f.y)*e-40*Math.sin(Math.PI*u);f.g.setAttribute("transform",`translate(${x},${y}) scale(${1+.35*Math.sin(Math.PI*u)})`);
-if(u>=1){f.g.remove();fly.splice(fly.indexOf(f),1);sign(b.o.c,sx,sy,"-");drawOne()}}
+for(const f of [...fly]){f.t+=dt/.6;const u=Math.min(1,f.t),e=u*u*(3-2*u),[sx,sy]=BA[f.i],x=f.x+(b.x+sx-f.x)*e,y=f.y+(b.y+sy-f.y)*e-40*Math.sin(Math.PI*u);f.g.setAttribute("transform",`translate(${x},${y}) scale(${1+.35*Math.sin(Math.PI*u)})`);
+if(u>=1){f.g.remove();fly.splice(fly.indexOf(f),1);paint(b.o,landed());drawOne()}}
 requestAnimationFrame(tick)}
 const pt=e=>{const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(svg.getScreenCTM().inverse());return [p.x,p.y]};
 svg.addEventListener("pointerdown",e=>{if(!e.target.closest(".grab"))return;e.preventDefault();sound();svg.setPointerCapture(e.pointerId);const [x,y]=pt(e);drag={dx:b.x-x,dy:b.y-y};b.vx=b.vy=0});
